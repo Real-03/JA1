@@ -51,6 +51,7 @@ public class SoundManager : MonoBehaviour
     [Header("Narrator - Turn")]
     public AudioClip narr_P1Turn;
     public AudioClip narr_P2Turn;
+    public AudioClip narr_ThrowDice;   // tocado sempre a seguir ao P1Turn / P2Turn
 
     [Header("Narrator - House")]
     public AudioClip narr_BuyHouse;
@@ -108,9 +109,15 @@ public class SoundManager : MonoBehaviour
         if (diceRollSFX != null)
         {
             sfxSource.clip = diceRollSFX;
-            sfxSource.loop = true;
+            sfxSource.loop = false;
             sfxSource.Play();
         }
+    }
+
+    // Corta o som de lançar os dados assim que os dados param (ou no skip).
+    public void StopDiceRoll()
+    {
+        sfxSource.Stop();
     }
 
     public void PlayWalk()
@@ -124,6 +131,7 @@ public class SoundManager : MonoBehaviour
         if (clip == null) return;
         _lastNarratorClip = clip;
         narratorSource.Stop();
+        narratorSource.loop = false;
         narratorSource.clip = clip;
         narratorSource.Play();
     }

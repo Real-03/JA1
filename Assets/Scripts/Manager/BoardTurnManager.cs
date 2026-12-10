@@ -1,13 +1,17 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text;
 using TMPro;
 
 public class BoardTurnManager : MonoBehaviour
 {
+    private enum TileKind { Start, Property, Island, Prison, Tax, FreeParking, GoToPrison }
+
     [Header("Players")]
     public PlayerController p1;
     public PlayerController p2;
@@ -38,20 +42,24 @@ public class BoardTurnManager : MonoBehaviour
     public Transform houseTemplate;
     public Transform diceTemplate;
 
+    [Header("Narração do número da casa (índice 0 = casa 1, até casa 32)")]
+    public AudioClip[] tileNumberClips;
+
+    [Header("Painel de compra (criado por Jobs > Build House Purchase UI)")]
+    public HousePurchaseView purchaseView;
+
     [Header("Game Settings")]
-    public int startingMoney = 1500;
-    public int lapBonus = 200;
-    public int housePrice = 300;
-    public int houseRent = 150;
-    public int upgradePrice = 100;
+    public int startingMoney = 1000000;
+    public int lapBonus = 300000;
+    public float taxPercent = 10f;
     public int maxUpgradesPerHouse = 2;
 
     private static readonly string[] UpgradeNames = { "HouseAutism", "HouseBlind", "HouseDef", "HouseMobility" };
-    private static readonly string[] UpgradeLabels = { "Autism", "Blind", "Def", "Mobility" };
+    private static readonly string[] UpgradeLabels = { "Intelectual", "Invisual", "Auditiva", "Mobilidade" };
     private static readonly Key[] UpgradeKeys = { Key.Digit1, Key.Digit2, Key.Digit3, Key.Digit4 };
     private static readonly Key[] UpgradeNumpadKeys = { Key.Numpad1, Key.Numpad2, Key.Numpad3, Key.Numpad4 };
     private const string BaseName = "HouseBase";
-    private const int TilesPerSide = 8;
+    private const int PrisonIndex = 8;
 
     private const int DiceCount = 2;
     private const float SpawnHeightInDice = 3f;
@@ -59,15 +67,77 @@ public class BoardTurnManager : MonoBehaviour
     private const float RestLinearInDice = 0.05f;
     private const float RestAngularSpeed = 0.2f;
 
+    private static readonly int[] BuyPrices =
+    {
+        2000, 2000, 4000, 6000, 6000, 8000, 10000, 10000, 12000, 14000, 16000,
+        18000, 20000, 22000, 22000, 24000, 26000, 28000, 35000, 50000, 50000, 50000
+    };
+
+    private static readonly int[][] RentByLevel =
+    {
+        new[] { 25000, 50000, 75000, 75000, 150000 },
+        new[] { 28000, 55000, 83000, 83000, 165000 },
+        new[] { 30000, 60000, 90000, 90000, 180000 },
+        new[] { 33000, 65000, 98000, 98000, 195000 },
+        new[] { 35000, 75000, 105000, 105000, 210000 },
+        new[] { 38000, 75000, 113000, 113000, 225000 },
+        new[] { 70000, 140000, 210000, 210000, 385000 },
+        new[] { 75000, 150000, 225000, 225000, 413000 },
+        new[] { 80000, 160000, 240000, 240000, 440000 },
+        new[] { 85000, 170000, 255000, 255000, 468000 },
+        new[] { 90000, 180000, 270000, 270000, 495000 },
+        new[] { 113000, 225000, 338000, 338000, 615000 },
+        new[] { 120000, 240000, 360000, 360000, 660000 },
+        new[] { 128000, 255000, 383000, 383000, 701000 },
+        new[] { 135000, 270000, 405000, 405000, 743000 },
+        new[] { 143000, 285000, 428000, 428000, 784000 },
+        new[] { 170000, 340000, 510000, 510000, 935000 },
+        new[] { 180000, 360000, 540000, 540000, 990000 },
+        new[] { 190000, 380000, 570000, 570000, 1045000 },
+        new[] { 200000, 400000, 600000, 600000, 1100000 },
+        new[] { 200000, 400000, 600000, 600000, 1100000 },
+        new[] { 200000, 400000, 600000, 600000, 1100000 }
+    };
+
+    private static readonly int[][] UpgradeCosts =
+    {
+        new[] { 60000, 110000, 160000, 210000, 360000 },
+        new[] { 60000, 110000, 160000, 210000, 360000 },
+        new[] { 60000, 110000, 160000, 210000, 360000 },
+        new[] { 100000, 150000, 200000, 250000, 400000 },
+        new[] { 100000, 150000, 200000, 250000, 400000 },
+        new[] { 120000, 170000, 220000, 270000, 420000 },
+        new[] { 140000, 240000, 340000, 440000, 690000 },
+        new[] { 140000, 240000, 340000, 440000, 690000 },
+        new[] { 160000, 260000, 360000, 460000, 710000 },
+        new[] { 180000, 280000, 380000, 480000, 730000 },
+        new[] { 200000, 300000, 400000, 500000, 750000 },
+        new[] { 220000, 370000, 520000, 670000, 1045000 },
+        new[] { 240000, 390000, 540000, 690000, 1065000 },
+        new[] { 260000, 410000, 560000, 710000, 1085000 },
+        new[] { 260000, 410000, 560000, 710000, 1085000 },
+        new[] { 280000, 430000, 580000, 730000, 1105000 },
+        new[] { 300000, 500000, 700000, 900000, 1400000 },
+        new[] { 320000, 520000, 720000, 920000, 1420000 },
+        new[] { 350000, 550000, 750000, 950000, 1450000 },
+        new[] { 400000, 600000, 800000, 1000000, 1500000 },
+        new[] { 400000, 600000, 800000, 1000000, 1500000 },
+        new[] { 400000, 600000, 800000, 1000000, 1500000 }
+    };
+
     private Transform[] tiles;
     private int[] owners;
+    private int[] houseLevels;
     private bool isP1Turn = true;
     private bool isWaitingInput = false;
     private bool isProcessingTurn = false;
     private bool isAnnouncingPosition = false;
     private bool isAnnouncingProperties = false;
+    private bool isMoving = false;        // true enquanto o peão está a saltar as casas
+    private bool skipMovement = false;    // pedido de skip (espaço durante o salto)
 
     private readonly Dictionary<int, int> propertyIndexByTile = new Dictionary<int, int>();
+    private int[] propertyTileIndices;
     private readonly Dictionary<int, GameObject> spawnedHouses = new Dictionary<int, GameObject>();
     private readonly Dictionary<int, bool[]> houseUpgrades = new Dictionary<int, bool[]>();
 
@@ -88,6 +158,10 @@ public class BoardTurnManager : MonoBehaviour
     private Transform[][] diceFaces;
     private float diceSize = 0f;
     private float surfaceY;
+
+    private HousePurchaseUI purchaseUI;
+
+    private int MaxUpgrades => System.Math.Min(maxUpgradesPerHouse, UpgradeNames.Length);
 
     void Awake()
     {
@@ -110,22 +184,30 @@ public class BoardTurnManager : MonoBehaviour
             .ToArray();
 
         owners = new int[tiles.Length];
+        houseLevels = new int[tiles.Length];
+
+        int propertyCount = 0;
+        for (int i = 0; i < tiles.Length; i++)
+        {
+            if (KindOf(i + 1) == TileKind.Property)
+                propertyIndexByTile[i] = propertyCount++;
+        }
+
+        if (propertyCount > BuyPrices.Length)
+            Debug.LogError($"BoardTurnManager: há {propertyCount} propriedades mas a tabela só tem {BuyPrices.Length}.");
+
+        propertyTileIndices = propertyIndexByTile.Keys.OrderBy(i => i).ToArray();
 
         Vector3 sum = Vector3.zero;
         foreach (Transform t in tiles) sum += t.position;
         boardCenter = sum / tiles.Length;
 
-        int propertyCount = 0;
-        for (int i = 0; i < tiles.Length; i++)
-        {
-            if (IsPropertyIndex(i))
-                propertyIndexByTile[i] = propertyCount++;
-        }
-
         CaptureHouseTemplate();
         ComputeBoardBounds();
         MeasureFeetOffsets();
+        Debug.Log($"BoardTurnManager: topo da casa 1 = {tileTops[0]}, pés P1 = {p1FeetOffset}, pés P2 = {p2FeetOffset}.");
         SetupDice();
+        BuildPurchaseUI();
     }
 
     void Start()
@@ -142,6 +224,9 @@ public class BoardTurnManager : MonoBehaviour
         if (ui.dicePanel != null)
             ui.dicePanel.SetActive(false);
 
+        ui.buyButton.gameObject.SetActive(false);
+        ui.declineButton.gameObject.SetActive(false);
+        HidePurchase();
         UpdatePlayerVisualPosition();
         SwitchCamera(false);
         StartCoroutine(AnnounceFirstTurn());
@@ -149,8 +234,27 @@ public class BoardTurnManager : MonoBehaviour
 
     IEnumerator AnnounceFirstTurn()
     {
+        // enquanto anuncia o primeiro turno, o espaço não lança os dados
+        isWaitingInput = true;
+        isProcessingTurn = true;
+
         yield return new WaitForSeconds(0.5f);
-        SoundManager.Instance.PlayNarrator(SoundManager.Instance.narr_P1Turn);
+        yield return AnnounceTurnThenThrow(SoundManager.Instance.narr_P1Turn);
+
+        isProcessingTurn = false;
+        isWaitingInput = false;
+    }
+
+    // Diz sempre o turno (P1Turn / P2Turn) e depois "ThrowDice", só então o jogador pode lançar.
+    IEnumerator AnnounceTurnThenThrow(AudioClip turnClip)
+    {
+        if (SoundManager.Instance.narr_ThrowDice == null)
+            Debug.LogWarning("BoardTurnManager: falta o áudio 'ThrowDice' (narr_ThrowDice no SoundManager).");
+
+        SoundManager.Instance.PlayNarrator(turnClip);
+        yield return new WaitUntil(() => !SoundManager.Instance.narratorSource.isPlaying);
+
+        SoundManager.Instance.PlayNarrator(SoundManager.Instance.narr_ThrowDice);
         yield return new WaitUntil(() => !SoundManager.Instance.narratorSource.isPlaying);
     }
 
@@ -158,6 +262,10 @@ public class BoardTurnManager : MonoBehaviour
     {
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
+
+        // espaço enquanto o peão salta = skip até à última casa
+        if (kb.spaceKey.wasPressedThisFrame && isMoving)
+            skipMovement = true;
 
         if (kb.spaceKey.wasPressedThisFrame && !isWaitingInput && !isProcessingTurn)
             StartTurn();
@@ -169,11 +277,43 @@ public class BoardTurnManager : MonoBehaviour
             StartCoroutine(AnnounceOwnedProperties());
     }
 
-
-    static bool IsPropertyIndex(int index)
+    static TileKind KindOf(int number)
     {
-        int posInSide = index % TilesPerSide;
-        return posInSide != 0 && posInSide != 4;
+        switch (number)
+        {
+            case 1: return TileKind.Start;
+            case 5:
+            case 13:
+            case 21:
+            case 29: return TileKind.Island;
+            case 9: return TileKind.Prison;
+            case 11:
+            case 31: return TileKind.Tax;
+            case 17: return TileKind.FreeParking;
+            case 25: return TileKind.GoToPrison;
+            default: return TileKind.Property;
+        }
+    }
+
+    int PropertyIndex(int tileIdx) => propertyIndexByTile[tileIdx];
+
+    int BuyPrice(int tileIdx) => BuyPrices[PropertyIndex(tileIdx)];
+
+    int RentAtLevel(int tileIdx, int level)
+    {
+        int[] rents = RentByLevel[PropertyIndex(tileIdx)];
+        return rents[System.Math.Min(level, rents.Length - 1)];
+    }
+
+    int RentFor(int tileIdx) => RentAtLevel(tileIdx, houseLevels[tileIdx]);
+
+    int UpgradeTotal(int tileIdx, int count)
+    {
+        int[] costs = UpgradeCosts[PropertyIndex(tileIdx)];
+        int sum = 0;
+        for (int k = 0; k < count && k < costs.Length; k++)
+            sum += costs[k];
+        return sum;
     }
 
     IEnumerator AnnounceCurrentPosition()
@@ -209,6 +349,16 @@ public class BoardTurnManager : MonoBehaviour
         isAnnouncingProperties = false;
     }
 
+    void SayTileNumber(int tileIdx)
+    {
+        if (tileNumberClips == null || tileIdx < 0 || tileIdx >= tileNumberClips.Length || tileNumberClips[tileIdx] == null)
+        {
+            Debug.LogWarning($"BoardTurnManager: falta o áudio do número da casa {tileIdx + 1} (Tile Number Clips).");
+            return;
+        }
+
+        SoundManager.Instance.PlayNarrator(tileNumberClips[tileIdx]);
+    }
 
     void StartTurn()
     {
@@ -231,11 +381,11 @@ public class BoardTurnManager : MonoBehaviour
         yield return StartCoroutine(ThrowDice(result => faces = result));
         SoundManager.Instance.sfxSource.Stop();
 
-        int diceValue = faces[0] + faces[1];
+        int steps = faces[0] + faces[1];
 
         PlayerController activePlayer = isP1Turn ? p1 : p2;
         int posBefore = activePlayer.currentPosition;
-        Debug.Log($"BoardTurnManager: {(isP1Turn ? "P1" : "P2")} tirou {faces[0]} + {faces[1]} = {diceValue}, da casa {posBefore + 1} para a casa {(posBefore + diceValue) % tiles.Length + 1}.");
+        Debug.Log($"BoardTurnManager: {(isP1Turn ? "P1" : "P2")} tirou {faces[0]} + {faces[1]} = {steps}, da casa {posBefore + 1} para a casa {(posBefore + steps) % tiles.Length + 1}.");
 
         foreach (int face in faces)
         {
@@ -243,20 +393,13 @@ public class BoardTurnManager : MonoBehaviour
             yield return new WaitUntil(() => !SoundManager.Instance.narratorSource.isPlaying);
         }
 
-        SwitchCamera(true);
-        yield return StartCoroutine(MovePlayer(activePlayer, diceValue));
+        yield return StartCoroutine(MoveForward(activePlayer, steps));
 
         SoundManager.Instance.sfxSource.Stop();
 
-        if (activePlayer.currentPosition < posBefore)
-        {
-            activePlayer.AddMoney(lapBonus);
-            ui.UpdateMoneyUI(p1.money, p2.money);
-        }
-
         yield return StartCoroutine(AnnounceCurrentPosition());
 
-        yield return StartCoroutine(CheckTileLogic());
+        yield return StartCoroutine(ResolveTile());
 
         ui.UpdateMoneyUI(p1.money, p2.money);
 
@@ -267,20 +410,41 @@ public class BoardTurnManager : MonoBehaviour
         isP1Turn = !isP1Turn;
 
         AudioClip turnClip = isP1Turn ? SoundManager.Instance.narr_P1Turn : SoundManager.Instance.narr_P2Turn;
-        SoundManager.Instance.PlayNarrator(turnClip);
-        yield return new WaitUntil(() => !SoundManager.Instance.narratorSource.isPlaying);
+        yield return AnnounceTurnThenThrow(turnClip);
 
         isProcessingTurn = false;
         isWaitingInput = false;
     }
 
+    IEnumerator MoveForward(PlayerController player, int steps)
+    {
+        int before = player.currentPosition;
+
+        SwitchCamera(true);
+        yield return StartCoroutine(MovePlayer(player, steps));
+
+        if (player.currentPosition < before)
+            player.AddMoney(lapBonus);
+
+        ui.UpdateMoneyUI(p1.money, p2.money);
+    }
+
     IEnumerator MovePlayer(PlayerController player, int steps)
     {
         Transform playerT = player.gameObject.transform;
+        int target = (player.currentPosition + steps) % tiles.Length;
 
-        for (int i = 0; i < steps; i++)
+        isMoving = true;
+        skipMovement = false;
+
+        for (int i = 0; i < steps && !skipMovement; i++)
         {
+            // espera que o número do passo anterior acabe antes de dizer o próximo (ou que o jogador faça skip)
+            yield return new WaitUntil(() => skipMovement || !SoundManager.Instance.narratorSource.isPlaying);
+            if (skipMovement) break;
+
             player.currentPosition = (player.currentPosition + 1) % tiles.Length;
+            SayTileNumber(player.currentPosition);
 
             Vector3 start = playerT.position;
             Vector3 end = StandingPosition(player.currentPosition, player);
@@ -288,7 +452,7 @@ public class BoardTurnManager : MonoBehaviour
             SoundManager.Instance.PlayWalk();
 
             float elapsed = 0f;
-            while (elapsed < hopDuration)
+            while (elapsed < hopDuration && !skipMovement)
             {
                 elapsed += Time.deltaTime;
                 float k = Mathf.Clamp01(elapsed / hopDuration);
@@ -300,37 +464,138 @@ public class BoardTurnManager : MonoBehaviour
 
             playerT.position = end;
         }
+
+        if (skipMovement && player.currentPosition != target)
+            yield return FinishMoveNow(player, target);
+
+        skipMovement = false;
+        isMoving = false;
     }
 
-    IEnumerator CheckTileLogic()
+    // Skip: cala os passos e a narração das casas intermédias e põe o peão na casa final.
+    // A casa final é anunciada só uma vez: casa com propriedade fica para o AnnounceCurrentPosition
+    // (que diz a propriedade e já inclui o nome da casa); as outras casas dizem o número aqui.
+    IEnumerator FinishMoveNow(PlayerController player, int target)
     {
-        PlayerController currentPlayer = isP1Turn ? p1 : p2;
+        SoundManager.Instance.sfxSource.Stop();
+        SoundManager.Instance.narratorSource.Stop();
+
+        player.currentPosition = target;
+        PlaceOnTile(player);
+
+        if (!propertyIndexByTile.ContainsKey(target))
+        {
+            SayTileNumber(target);
+            yield return new WaitUntil(() => !SoundManager.Instance.narratorSource.isPlaying);
+        }
+    }
+
+    IEnumerator ResolveTile()
+    {
+        PlayerController current = isP1Turn ? p1 : p2;
         PlayerController opponent = isP1Turn ? p2 : p1;
-        int tileIdx = currentPlayer.currentPosition;
+        int tileIdx = current.currentPosition;
 
-        if (!IsPropertyIndex(tileIdx))
-            yield break;
+        switch (KindOf(tileIdx + 1))
+        {
+            case TileKind.Property:
+                yield return HandleProperty(current, opponent, tileIdx);
+                break;
 
+            case TileKind.Tax:
+                {
+                    int tax = (int)(PropertyWorth(isP1Turn ? 1 : 2) * taxPercent / 100f);
+                    Debug.Log($"BoardTurnManager: imposto de {tax} ({taxPercent}% das propriedades).");
+                    current.SubtractMoney(tax);
+                    break;
+                }
+
+            case TileKind.FreeParking:
+                {
+                    int target = tileIdx;
+                    yield return StartCoroutine(ChooseDestination(t => target = t));
+                    int steps = (target - tileIdx + tiles.Length) % tiles.Length;
+                    yield return StartCoroutine(MoveForward(current, steps));
+                    yield return StartCoroutine(AnnounceCurrentPosition());
+                    yield return StartCoroutine(ResolveTile());
+                    break;
+                }
+
+            case TileKind.GoToPrison:
+                current.currentPosition = PrisonIndex;
+                PlaceOnTile(current);
+                SayTileNumber(PrisonIndex);
+                yield return new WaitUntil(() => !SoundManager.Instance.narratorSource.isPlaying);
+                break;
+        }
+
+        ui.housePanel.SetActive(false);
+        HidePurchase();
+        ui.UpdateMoneyUI(p1.money, p2.money);
+    }
+
+    IEnumerator HandleProperty(PlayerController current, PlayerController opponent, int tileIdx)
+    {
         int myNum = isP1Turn ? 1 : 2;
         int owner = owners[tileIdx];
 
         if (owner == 0)
-            yield return HandleBuy(currentPlayer, tileIdx, myNum);
+            yield return HandleBuy(current, tileIdx, myNum);
         else if (owner != myNum)
-            yield return HandleRent(currentPlayer, opponent, owner);
-
-        ui.housePanel.SetActive(false);
-        ui.UpdateMoneyUI(p1.money, p2.money);
+            yield return HandleRent(current, opponent, owner, tileIdx);
     }
 
-    IEnumerator HandleRent(PlayerController payer, PlayerController receiver, int ownerNum)
+    IEnumerator ChooseDestination(System.Action<int> onDone)
     {
-        int rent = houseRent;
+        int choice = 0;
 
-        ui.houseText.text = $"Owner: Player {ownerNum}\nRent: {rent}€\n\nEnter: pay";
-        ui.buyButton.gameObject.SetActive(false);
-        ui.declineButton.gameObject.SetActive(false);
-        ui.housePanel.SetActive(true);
+        ShowTextScreen();
+        ShowDestinationPrompt(choice);
+        SayTileNumber(propertyTileIndices[choice]);
+
+        yield return null;
+
+        while (!ConfirmPressed())
+        {
+            Keyboard kb = Keyboard.current;
+            bool changed = false;
+
+            if (kb != null && kb.leftArrowKey.wasPressedThisFrame)
+            {
+                choice = (choice - 1 + propertyTileIndices.Length) % propertyTileIndices.Length;
+                changed = true;
+            }
+
+            if (kb != null && kb.rightArrowKey.wasPressedThisFrame)
+            {
+                choice = (choice + 1) % propertyTileIndices.Length;
+                changed = true;
+            }
+
+            if (changed)
+            {
+                ShowDestinationPrompt(choice);
+                SayTileNumber(propertyTileIndices[choice]);
+            }
+
+            yield return null;
+        }
+
+        onDone(propertyTileIndices[choice]);
+    }
+
+    void ShowDestinationPrompt(int choice)
+    {
+        int t = propertyTileIndices[choice];
+        ui.houseText.text = $"Free Parking: go to a house\n\n< House {t + 1}   Buy: {Money(BuyPrice(t))}   Rent: {Money(RentFor(t))} >\nLeft/Right: choose   Enter: confirm";
+    }
+
+    IEnumerator HandleRent(PlayerController payer, PlayerController receiver, int ownerNum, int tileIdx)
+    {
+        int rent = RentFor(tileIdx);
+
+        ShowTextScreen();
+        ui.houseText.text = $"Owner: Player {ownerNum}\nRent: {Money(rent)}\n\nEnter: pay";
 
         yield return new WaitUntil(ConfirmPressed);
 
@@ -340,14 +605,11 @@ public class BoardTurnManager : MonoBehaviour
 
     IEnumerator HandleBuy(PlayerController buyer, int tileIdx, int buyerNum)
     {
-        int price = housePrice;
+        int price = BuyPrice(tileIdx);
         bool buyFocused = true;
 
-        ui.buyButton.gameObject.SetActive(true);
-        ui.declineButton.gameObject.SetActive(true);
-        ui.declineButton.GetComponentInChildren<TMP_Text>().text = "Decline";
-        ui.housePanel.SetActive(true);
-        ShowBuyPrompt(price, buyFocused);
+        ShowPurchaseScreen();
+        ShowBuyChoice(tileIdx, buyFocused);
 
         SoundManager.Instance.PlayNarrator(SoundManager.Instance.narr_BuyHouse);
         yield return new WaitUntil(() => !SoundManager.Instance.narratorSource.isPlaying);
@@ -355,21 +617,28 @@ public class BoardTurnManager : MonoBehaviour
         bool decided = false;
         bool bought = false;
 
-        ui.buyButton.onClick.RemoveAllListeners();
-        ui.buyButton.onClick.AddListener(() => { bought = true; decided = true; });
-        ui.declineButton.onClick.RemoveAllListeners();
-        ui.declineButton.onClick.AddListener(() => decided = true);
-
         while (!decided)
         {
+            int click = purchaseUI.TakeClick();
             Keyboard kb = Keyboard.current;
-            if (kb != null && (kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame))
+
+            if (click == HousePurchaseUI.ClickBuy)
+            {
+                bought = true;
+                decided = true;
+            }
+            else if (click == HousePurchaseUI.ClickDecline)
+            {
+                bought = false;
+                decided = true;
+            }
+            else if (kb != null && (kb.leftArrowKey.wasPressedThisFrame || kb.rightArrowKey.wasPressedThisFrame))
             {
                 buyFocused = !buyFocused;
-                ShowBuyPrompt(price, buyFocused);
+                ShowBuyChoice(tileIdx, buyFocused);
+                SoundManager.Instance.PlayNarrator(buyFocused ? SoundManager.Instance.narr_Yes : SoundManager.Instance.narr_No);
             }
-
-            if (ConfirmPressed())
+            else if (ConfirmPressed())
             {
                 bought = buyFocused;
                 decided = true;
@@ -384,6 +653,7 @@ public class BoardTurnManager : MonoBehaviour
             yield return new WaitUntil(() => !SoundManager.Instance.narratorSource.isPlaying);
 
             owners[tileIdx] = buyerNum;
+            houseLevels[tileIdx] = 0;
             buyer.SubtractMoney(price);
             ui.UpdateMoneyUI(p1.money, p2.money);
 
@@ -402,22 +672,36 @@ public class BoardTurnManager : MonoBehaviour
         bool[] chosen = new bool[UpgradeNames.Length];
         int count = 0;
 
-        ui.buyButton.gameObject.SetActive(false);
-        ui.declineButton.gameObject.SetActive(false);
-        ui.housePanel.SetActive(true);
-        ShowUpgradePrompt(chosen, count);
+        ShowPurchaseScreen();
+        ShowUpgradeChoice(tileIdx, chosen, count);
 
         yield return null;
 
-        while (!ConfirmPressed())
+        bool confirmed = false;
+        while (!confirmed)
         {
-            Keyboard kb = Keyboard.current;
-            bool changed = false;
+            bool[] requested = new bool[UpgradeNames.Length];
 
+            int click = purchaseUI.TakeClick();
+            if (click == HousePurchaseUI.ClickBuy)
+                confirmed = true;
+            else if (click >= HousePurchaseUI.ClickUpgradeBase)
+                requested[click - HousePurchaseUI.ClickUpgradeBase] = true;
+
+            Keyboard kb = Keyboard.current;
             for (int i = 0; kb != null && i < UpgradeNames.Length; i++)
             {
-                bool pressed = kb[UpgradeKeys[i]].wasPressedThisFrame || kb[UpgradeNumpadKeys[i]].wasPressedThisFrame;
-                if (!pressed) continue;
+                if (kb[UpgradeKeys[i]].wasPressedThisFrame || kb[UpgradeNumpadKeys[i]].wasPressedThisFrame)
+                    requested[i] = true;
+            }
+
+            if (ConfirmPressed())
+                confirmed = true;
+
+            bool changed = false;
+            for (int i = 0; i < UpgradeNames.Length; i++)
+            {
+                if (!requested[i]) continue;
 
                 if (chosen[i])
                 {
@@ -426,7 +710,7 @@ public class BoardTurnManager : MonoBehaviour
                     SetChildActive(house, UpgradeNames[i], false);
                     changed = true;
                 }
-                else if (count < maxUpgradesPerHouse && buyer.money >= upgradePrice * (count + 1))
+                else if (count < MaxUpgrades && buyer.money >= UpgradeTotal(tileIdx, count + 1))
                 {
                     chosen[i] = true;
                     count++;
@@ -436,14 +720,15 @@ public class BoardTurnManager : MonoBehaviour
             }
 
             if (changed)
-                ShowUpgradePrompt(chosen, count);
+                ShowUpgradeChoice(tileIdx, chosen, count);
 
             yield return null;
         }
 
-        int cost = count * upgradePrice;
-        buyer.SubtractMoney(cost);
+        buyer.SubtractMoney(UpgradeTotal(tileIdx, count));
+        houseLevels[tileIdx] = count;
         houseUpgrades[tileIdx] = chosen;
+        HidePurchase();
         ui.UpdateMoneyUI(p1.money, p2.money);
     }
 
@@ -472,30 +757,77 @@ public class BoardTurnManager : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
     }
 
-
-    void ShowBuyPrompt(int price, bool buyFocused)
+    int PropertyWorth(int playerNum)
     {
-        string buyLabel = buyFocused ? "> BUY <" : "  Buy  ";
-        string declineLabel = buyFocused ? "  Decline  " : "> DECLINE <";
-        ui.houseText.text = $"House Available!\nPrice: {price}€\n\n{buyLabel}     {declineLabel}\nLeft/Right: choose   Enter: confirm";
+        int total = 0;
+        foreach (int tileIdx in propertyIndexByTile.Keys)
+        {
+            if (owners[tileIdx] != playerNum) continue;
+            total += BuyPrice(tileIdx) + UpgradeTotal(tileIdx, houseLevels[tileIdx]);
+        }
+        return total;
     }
 
-    void ShowUpgradePrompt(bool[] chosen, int count)
+    // sem símbolo de euro nem acentos: a fonte do jogo não os desenha bem
+    static string Money(int value) => value.ToString("N0", CultureInfo.InvariantCulture) + " EUR";
+
+    void ShowPurchaseScreen()
     {
-        StringBuilder sb = new StringBuilder();
-        sb.AppendLine($"House bought! Upgrades (max {maxUpgradesPerHouse})");
-        for (int i = 0; i < UpgradeLabels.Length; i++)
-            sb.AppendLine($"[{i + 1}] {(chosen[i] ? "[X]" : "[ ]")} {UpgradeLabels[i]}");
-        sb.AppendLine($"Selected: {count}/{maxUpgradesPerHouse}  ({upgradePrice}€ each)");
-        sb.Append("1-4: toggle   Enter: confirm");
-        ui.houseText.text = sb.ToString();
+        ui.housePanel.SetActive(true);
+        ui.houseText.gameObject.SetActive(false);
+        purchaseUI.Show(true);
     }
+
+    void ShowTextScreen()
+    {
+        ui.housePanel.SetActive(true);
+        HidePurchase();
+        ui.houseText.gameObject.SetActive(true);
+    }
+
+    void HidePurchase()
+    {
+        if (purchaseUI != null) purchaseUI.Show(false);
+    }
+
+    void ShowBuyChoice(int tileIdx, bool buyFocused)
+    {
+        purchaseUI.ShowBuy(
+            $"Casa {tileIdx + 1} disponivel",
+            $"Preco de compra: {Money(BuyPrice(tileIdx))}        Renda: {Money(RentAtLevel(tileIdx, 0))}",
+            buyFocused);
+    }
+
+    void ShowUpgradeChoice(int tileIdx, bool[] chosen, int count)
+    {
+        purchaseUI.ShowUpgrades(
+            $"Casa {tileIdx + 1}: melhorias ({count}/{MaxUpgrades})",
+            $"Custo das melhorias: {Money(UpgradeTotal(tileIdx, count))}        Renda: {Money(RentAtLevel(tileIdx, count))}",
+            chosen);
+    }
+
 
     static bool ConfirmPressed()
     {
         Keyboard kb = Keyboard.current;
         return kb != null && (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame);
     }
+
+    void BuildPurchaseUI()
+    {
+        if (purchaseView == null)
+            purchaseView = FindFirstObjectByType<HousePurchaseView>(FindObjectsInactive.Include);
+
+        if (purchaseView == null)
+        {
+            Debug.LogError("BoardTurnManager: não há painel de compra na cena. Corre Jobs > Build House Purchase UI.");
+            return;
+        }
+
+        purchaseUI = new HousePurchaseUI(purchaseView, UpgradeLabels);
+        purchaseUI.Show(false);
+    }
+
 
 
     void SetupDice()
@@ -712,6 +1044,7 @@ public class BoardTurnManager : MonoBehaviour
         float elapsed = 0f;
         float restingTime = 0f;
         bool timedOut = false;
+        bool rollSoundStopped = false;
 
         while (true)
         {
@@ -736,6 +1069,13 @@ public class BoardTurnManager : MonoBehaviour
             }
 
             restingTime = allResting ? restingTime + Time.deltaTime : 0f;
+
+            // o som de lançar acaba assim que os dados param, e não só no fim da confirmação de 2 s
+            if (allResting && !rollSoundStopped)
+            {
+                SoundManager.Instance.StopDiceRoll();
+                rollSoundStopped = true;
+            }
 
             if (restingTime >= diceRestTime)
                 break;
@@ -833,7 +1173,6 @@ public class BoardTurnManager : MonoBehaviour
         return sum / renderers.Length;
     }
 
-
     void CaptureHouseTemplate()
     {
         if (houseTemplate == null)
@@ -899,6 +1238,7 @@ public class BoardTurnManager : MonoBehaviour
         ApplyColorToHouse(house, owners[index] == 1 ? p1Color : p2Color);
 
         spawnedHouses[index] = house;
+        Debug.Log($"BoardTurnManager: casa {index + 1} criada na altura {house.transform.position.y}, topo do tile {tileTops[index]}.");
         return house;
     }
 
@@ -926,7 +1266,6 @@ public class BoardTurnManager : MonoBehaviour
         foreach (Renderer r in renderers)
             r.material.color = color;
     }
-
 
     void UpdatePlayerVisualPosition()
     {
@@ -971,4 +1310,4 @@ public class BoardTurnManager : MonoBehaviour
         if (p2 != null && p2.playerCamera != null)
             p2.playerCamera.gameObject.SetActive(toPlayer && !isP1Turn);
     }
-}
+}

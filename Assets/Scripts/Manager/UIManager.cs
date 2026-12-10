@@ -24,8 +24,8 @@ public class UIManager : MonoBehaviour
 
     public void UpdateMoneyUI(int p1Money, int p2Money)
     {
-        moneyTextP1.text = $"P1: {p1Money}€";
-        moneyTextP2.text = $"P2: {p2Money}€";
+        moneyTextP1.text = $"P1: {p1Money} EUR";
+        moneyTextP2.text = $"P2: {p2Money} EUR";
     }
 
     public void ShowDice(int value)

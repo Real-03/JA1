@@ -242,7 +242,7 @@ public class TurnManager : MonoBehaviour
 
         if (owner != 0 && owner != (isP1Turn ? 1 : 2))
         {
-            ui.houseText.text = $"Owner: Player {owner}\nRent: {rent}€";
+            ui.houseText.text = $"Owner: Player {owner}\nRent: {rent} EUR";
             ui.buyButton.gameObject.SetActive(false);
             ui.declineButton.GetComponentInChildren<TMP_Text>().text = "Pay";
             ui.housePanel.SetActive(true);
@@ -257,7 +257,7 @@ public class TurnManager : MonoBehaviour
         }
         else if (owner == 0)
         {
-            ui.houseText.text = isBig ? $"Big House Available!\nPrice: {price}€" : $"House Available!\nPrice: {price}€";
+            ui.houseText.text = isBig ? $"Big House Available!\nPrice: {price} EUR" : $"House Available!\nPrice: {price} EUR";
             ui.buyButton.gameObject.SetActive(true);
             ui.declineButton.GetComponentInChildren<TMP_Text>().text = "Decline";
             ui.housePanel.SetActive(true);
