@@ -1,0 +1,14 @@
+Voz Piper (narracao do dinheiro)
+
+Esta pasta tem de ter:
+1. espeak-ng-data/   (ja incluida)
+2. Uma voz portuguesa do Piper: dois ficheiros com o mesmo nome base:
+   - nome.onnx
+   - nome.onnx.json
+
+Onde os obter: https://huggingface.co/rhasspy/piper-voices (pasta pt/pt_PT, ou pt/pt_BR).
+Descarrega os dois ficheiros e mete-os nesta pasta (StreamingAssets).
+
+O NarrationManager encontra o .onnx automaticamente. Se a voz nao existir,
+aparece um erro na Consola: "NarrationManager: nao encontrei nenhum ficheiro .onnx".
+Se a voz carregar, aparece "NarrationManager: voz Piper pronta".

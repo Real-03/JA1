@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class SoundManager : MonoBehaviour
 {
@@ -64,6 +65,9 @@ public class SoundManager : MonoBehaviour
     [Header("Narrator - Owned Properties")]
     public AudioClip[] narr_HaveHouse;
 
+    [Header("Narrator - Upgrades (ordem: Intelectual, Invisual, Auditiva, Mobilidade)")]
+    public AudioClip[] narr_Upgrades;
+
     private AudioClip _lastNarratorClip;
 
     void Awake()
@@ -86,7 +90,8 @@ public class SoundManager : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.R) && _lastNarratorClip != null)
+        Keyboard kb = Keyboard.current;
+        if (kb != null && kb.rKey.wasPressedThisFrame && _lastNarratorClip != null)
         {
             narratorSource.Stop();
             narratorSource.clip = _lastNarratorClip;
@@ -147,6 +152,12 @@ public class SoundManager : MonoBehaviour
     {
         if (narr_Properties != null && propertyIndex >= 0 && propertyIndex < narr_Properties.Length)
             PlayNarrator(narr_Properties[propertyIndex]);
+    }
+
+    public void PlayUpgradeNarrator(int upgradeIndex)
+    {
+        if (narr_Upgrades != null && upgradeIndex >= 0 && upgradeIndex < narr_Upgrades.Length)
+            PlayNarrator(narr_Upgrades[upgradeIndex]);
     }
 
     public void PlayHaveHouseNarrator(int propertyIndex)

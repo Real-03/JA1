@@ -23,6 +23,13 @@ public class PauseMenuController : MonoBehaviour
 
     void Start()
     {
+        if ((pauseMenuButtons == null || pauseMenuButtons.Count < 2) && _pauseMenuUI != null)
+        {
+            // se a lista do Inspector estiver incompleta, usa os botões que existem dentro do painel de pausa
+            pauseMenuButtons = new List<Button>(_pauseMenuUI.GetComponentsInChildren<Button>(true));
+            Debug.Log($"PauseMenuController: {pauseMenuButtons.Count} botões encontrados no painel de pausa.");
+        }
+
         if (EventSystem.current != null)
             _inputModule = EventSystem.current.GetComponent<StandaloneInputModule>();
 
@@ -37,7 +44,11 @@ public class PauseMenuController : MonoBehaviour
 
     void Update()
     {
-        if (_pauseAction != null && _pauseAction.WasPressedThisDynamicUpdate())
+        // Esc pausa/retoma; a ação 'PauseMenu' também funciona se existir
+        Keyboard pauseKb = Keyboard.current;
+        bool pausePressed = (_pauseAction != null && _pauseAction.WasPressedThisDynamicUpdate())
+                            || (pauseKb != null && pauseKb.escapeKey.wasPressedThisFrame);
+        if (pausePressed)
         {
             if (_isPaused) ResumeGame();
             else PauseGame();
@@ -54,10 +65,13 @@ public class PauseMenuController : MonoBehaviour
     {
         if (pauseMenuButtons == null || pauseMenuButtons.Count == 0) return;
 
-        if (Input.GetKeyDown(KeyCode.DownArrow)) { _currentIndex = Wrap(_currentIndex + 1, pauseMenuButtons.Count); FocusItem(_currentIndex); }
-        if (Input.GetKeyDown(KeyCode.UpArrow))   { _currentIndex = Wrap(_currentIndex - 1, pauseMenuButtons.Count); FocusItem(_currentIndex); }
+        Keyboard kb = Keyboard.current;
+        if (kb == null) return;
 
-        if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space))
+        if (kb.downArrowKey.wasPressedThisFrame) { _currentIndex = Wrap(_currentIndex + 1, pauseMenuButtons.Count); FocusItem(_currentIndex); }
+        if (kb.upArrowKey.wasPressedThisFrame)   { _currentIndex = Wrap(_currentIndex - 1, pauseMenuButtons.Count); FocusItem(_currentIndex); }
+
+        if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame)
         {
             _blockInputThisFrame = true;
             pauseMenuButtons[_currentIndex].onClick.Invoke();
@@ -68,8 +82,11 @@ public class PauseMenuController : MonoBehaviour
     {
         if (pauseMenuButtons == null || index < 0 || index >= pauseMenuButtons.Count) return;
         Button btn = pauseMenuButtons[index];
-        EventSystem.current.SetSelectedGameObject(btn.gameObject);
-        btn.Select();
+        if (EventSystem.current != null)
+        {
+            EventSystem.current.SetSelectedGameObject(btn.gameObject);
+            btn.Select();
+        }
         TriggerNarration(btn);
     }
 

@@ -19,7 +19,7 @@ public class HousePurchaseUI
         this.view = view;
         upgradeLabels = labels;
 
-        int needed = Mathf.Max(2, labels.Length + 1);
+        int needed = System.Math.Max(2, labels.Length + 1);
         if (view.rows == null || view.rows.Length < needed)
             Debug.LogError($"HousePurchaseUI: o painel tem {(view.rows == null ? 0 : view.rows.Length)} linhas e precisa de {needed}. Corre Jobs > Build House Purchase UI.");
 
@@ -64,7 +64,7 @@ public class HousePurchaseUI
         view.SetHint("Setas: escolher     Enter: confirmar");
     }
 
-    public void ShowUpgrades(string titleText, string infoText, bool[] chosen)
+    public void ShowUpgrades(string titleText, string infoText, bool[] chosen, int focus)
     {
         view.SetHeader(titleText, infoText);
 
@@ -75,16 +75,19 @@ public class HousePurchaseUI
 
         for (int i = 0; i < n; i++)
         {
+            string mark = chosen[i] ? "[x] " : "[ ] ";
+            string name = (i + 1) + ".  " + upgradeLabels[i];
             codes[i] = ClickUpgradeBase + i;
-            texts[i] = (chosen[i] ? "[x] " : "[ ] ") + (i + 1) + ".  " + upgradeLabels[i];
-            highlighted[i] = chosen[i];
+            texts[i] = focus == i ? "> " + mark + name + " <" : mark + name;
+            highlighted[i] = focus == i;
         }
 
         codes[n] = ClickBuy;   // "Confirmar" usa o mesmo código que a compra
-        texts[n] = "Confirmar";
+        texts[n] = focus == n ? "> Confirmar <" : "Confirmar";
+        highlighted[n] = focus == n;
 
         SetRows(codes, texts, highlighted);
-        view.SetHint("Teclas 1 a 4: melhorias     Enter: confirmar");
+        view.SetHint("Setas: escolher     Enter: marcar / confirmar     1 a 4: marcar");
     }
 
     void SetRows(int[] codes, string[] texts, bool[] highlighted)
