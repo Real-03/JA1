@@ -26,7 +26,7 @@ RenderSettings:
   m_AmbientIntensity: 1
   m_AmbientMode: 0
   m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
-  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_SkyboxMaterial: {fileID: 2100000, guid: 2a5c1a83637683d46b2528afd06aef3d, type: 2}
   m_HaloStrength: 0.5
   m_FlareStrength: 1
   m_FlareFadeSpeed: 3
@@ -93,7 +93,7 @@ LightmapSettings:
     m_ExportTrainingData: 0
     m_TrainingDataDestination: TrainingData
     m_LightProbeSampleCountMultiplier: 4
-  m_LightingDataAsset: {fileID: 20201, guid: 0000000000000000f000000000000000, type: 0}
+  m_LightingDataAsset: {fileID: 112000000, guid: e4562ee72d76e6e49b681c0e8e3f2d19, type: 2}
   m_LightingSettings: {fileID: 0}
 --- !u!196 &4
 NavMeshSettings:
@@ -1873,7 +1873,7 @@ Camera:
   m_GameObject: {fileID: 139409499}
   m_Enabled: 1
   serializedVersion: 2
-  m_ClearFlags: 4
+  m_ClearFlags: 1
   m_BackGroundColor: {r: 0.19215687, g: 0.3019608, b: 0.4745098, a: 0}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
@@ -3126,7 +3126,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &218998544
 Transform:
   m_ObjectHideFlags: 0
@@ -3136,8 +3136,8 @@ Transform:
   m_GameObject: {fileID: 218998543}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 7.8979206, y: 3.19, z: 28.728539}
-  m_LocalScale: {x: 10, y: 1, z: 10}
+  m_LocalPosition: {x: 49.6, y: 3.19, z: 30.6}
+  m_LocalScale: {x: 10, y: 10, z: 10}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1904936103}
@@ -3189,7 +3189,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: e72ecda88f64b0f4fa73ae08af386a2d, type: 2}
+  - {fileID: -3659128691828030605, guid: f08870e5bd0a17c448a05b1292f0b672, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -15562,6 +15562,7 @@ MonoBehaviour:
   - {fileID: 8300000, guid: d6a0cedcc28682c43bc5d252c356e6bc, type: 3}
   - {fileID: 8300000, guid: 0f797120b8b939747bad5fcc2d179ca4, type: 3}
   - {fileID: 8300000, guid: 5bf74a30724c982419bbc27d0e05d86c, type: 3}
+  narr_Upgrades: []
 --- !u!4 &1656454883
 Transform:
   m_ObjectHideFlags: 0
