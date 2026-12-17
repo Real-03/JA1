@@ -99,6 +99,22 @@ public class SoundManager : MonoBehaviour
         }
     }
 
+    // pausa a música e os efeitos (dados, passos); a narração não é pausada
+    public void SetAmbientPaused(bool paused)
+    {
+        if (musicSource != null)
+        {
+            if (paused) musicSource.Pause();
+            else musicSource.UnPause();
+        }
+
+        if (sfxSource != null)
+        {
+            if (paused) sfxSource.Pause();
+            else sfxSource.UnPause();
+        }
+    }
+
     public void PlayMusic()
     {
         if (backgroundMusic != null)

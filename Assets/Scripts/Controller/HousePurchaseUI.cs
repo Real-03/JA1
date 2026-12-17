@@ -7,6 +7,9 @@ public class HousePurchaseUI
     public const int ClickBuy = 0;
     public const int ClickDecline = 1;
     public const int ClickUpgradeBase = 2;
+    // negativos para nunca colidirem com os códigos das melhorias (>= 2)
+    public const int ClickPrev = -2;
+    public const int ClickNext = -3;
 
     private readonly HousePurchaseView view;
     private readonly string[] upgradeLabels;
@@ -62,6 +65,19 @@ public class HousePurchaseUI
             new[] { buyFocused, !buyFocused });
 
         view.SetHint("Setas: escolher     Enter: confirmar");
+    }
+
+    // Carro: escolher a casa para onde ir (mesmo painel da compra)
+    public void ShowDestination(string titleText, string infoText)
+    {
+        view.SetHeader(titleText, infoText);
+
+        SetRows(
+            new[] { ClickPrev, ClickNext, ClickBuy },
+            new[] { "< Casa anterior", "Casa seguinte >", "Ir para esta casa" },
+            new[] { false, false, true });
+
+        view.SetHint("Setas: escolher casa     Enter: ir para a casa");
     }
 
     public void ShowUpgrades(string titleText, string infoText, bool[] chosen, int focus)

@@ -16,6 +16,8 @@ public class PauseMenuController : MonoBehaviour
     [Header("Nav: Pause Menu Buttons")]
     public List<Button> pauseMenuButtons = new List<Button>();
 
+    private static readonly Color SelectedColor = new Color(1f, 0.8f, 0.25f, 1f);
+
     private int _currentIndex = 0;
     private bool _blockInputThisFrame = false;
     private StandaloneInputModule _inputModule;
@@ -28,6 +30,16 @@ public class PauseMenuController : MonoBehaviour
             // se a lista do Inspector estiver incompleta, usa os botões que existem dentro do painel de pausa
             pauseMenuButtons = new List<Button>(_pauseMenuUI.GetComponentsInChildren<Button>(true));
             Debug.Log($"PauseMenuController: {pauseMenuButtons.Count} botões encontrados no painel de pausa.");
+        }
+
+        // o estado "selecionado" do Button é quase branco por defeito: fica com o dourado do painel de compra
+        foreach (Button btn in pauseMenuButtons)
+        {
+            if (btn == null) continue;
+            ColorBlock colors = btn.colors;
+            colors.selectedColor = SelectedColor;
+            colors.highlightedColor = SelectedColor;
+            btn.colors = colors;
         }
 
         if (EventSystem.current != null)
@@ -107,6 +119,7 @@ public class PauseMenuController : MonoBehaviour
         _pauseMenuUI.SetActive(false);
         Time.timeScale = 1f;
         _isPaused = false;
+        SetSoundPaused(false);
         if (_inputModule != null) _inputModule.enabled = false;
         Cursor.visible = false;
         Cursor.lockState = CursorLockMode.Locked;
@@ -118,6 +131,7 @@ public class PauseMenuController : MonoBehaviour
         _pauseMenuUI.SetActive(true);
         Time.timeScale = 0f;
         _isPaused = true;
+        SetSoundPaused(true);
         _blockInputThisFrame = true;
         if (_inputModule != null) _inputModule.enabled = false;
         Cursor.visible = false;
@@ -127,9 +141,17 @@ public class PauseMenuController : MonoBehaviour
         Debug.Log("Game Paused");
     }
 
+    // música e efeitos param ao pausar; a narração continua para se ouvir o menu
+    void SetSoundPaused(bool paused)
+    {
+        if (SoundManager.Instance != null)
+            SoundManager.Instance.SetAmbientPaused(paused);
+    }
+
     public void ReturnMenu()
     {
         Time.timeScale = 1f;
+        SetSoundPaused(false);
         UnityEngine.SceneManagement.SceneManager.LoadScene(_menuScene);
         Debug.Log("Returned to Menu");
     }
